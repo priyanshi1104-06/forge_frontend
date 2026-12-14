@@ -127,12 +127,24 @@ class _CalibrateScreenState extends State<CalibrateScreen> {
         actions: [
           TextButton(
   onPressed: () async {
-  await ApiService.setCalibrated();
-  await ApiService.updateProfile({
-    'height_cm': double.tryParse(_heightController.text) ?? 0,
-    'weight_kg': double.tryParse(_weightController.text) ?? 0,
+  final result = await ApiService.updateProfile({
+    'height_cm': double.tryParse(_heightController.text.trim()),
+    'weight_kg': double.tryParse(_weightController.text.trim()),
   });
+  if (!mounted) return;
   Navigator.pop(context);
+  if (result['success'] != true) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(
+        result['message'] ?? 'Could not save. Check your height and weight.',
+        style: GoogleFonts.dmSans(color: Colors.white),
+      ),
+      backgroundColor: Colors.redAccent,
+    ));
+    return;
+  }
+  await ApiService.setCalibrated();
+  if (!mounted) return;
   Navigator.of(context).pushReplacement(
     MaterialPageRoute(builder: (context) => const MainScreen()),
   );
@@ -475,4 +487,4 @@ class _CalibrateScreenState extends State<CalibrateScreen> {
       ),
     );
   }
-}
+}

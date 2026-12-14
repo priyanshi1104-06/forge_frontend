@@ -3,8 +3,19 @@ import 'home_screen.dart';
 import 'workout_screen.dart';
 import 'settings_screen.dart';
 import 'splash_screen.dart';
+import 'login_screen.dart';
+import 'api_service.dart';
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() {
+  // When the session can't be refreshed any more, send the user back to login.
+  ApiService.onSessionExpired = () {
+    navigatorKey.currentState?.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+      (route) => false,
+    );
+  };
   runApp(const ForgeApp());
 }
 
@@ -15,6 +26,7 @@ class ForgeApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'FORGE',
+      navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         scaffoldBackgroundColor: Colors.black,
@@ -63,4 +75,4 @@ class MainScreenState extends State<MainScreen> {
       ),
     );
   }
-}
+}

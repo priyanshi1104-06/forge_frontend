@@ -14,6 +14,7 @@ class SaveWorkoutScreen extends StatefulWidget {
   final String date;
   final String notes;
   final int elapsedSeconds;
+  final List<Map<String, dynamic>> exercises;
 
   const SaveWorkoutScreen({
     Key? key,
@@ -23,6 +24,7 @@ class SaveWorkoutScreen extends StatefulWidget {
     required this.date,
     required this.notes,
     required this.elapsedSeconds,
+    this.exercises = const [],
   }) : super(key: key);
 
   @override
@@ -91,6 +93,33 @@ class _SaveWorkoutScreenState extends State<SaveWorkoutScreen> {
     );
   }
 
+  /// Turns the logged sets into backend rows: completed sets with the same
+  /// kg and reps are grouped into one row (e.g. 3 x 8 @ 60kg).
+  List<Map<String, dynamic>> _exerciseRows() {
+    final rows = <Map<String, dynamic>>[];
+    for (final ex in widget.exercises) {
+      final name = (ex['name'] ?? '').toString().trim();
+      if (name.isEmpty) continue;
+      final groups = <String, Map<String, dynamic>>{};
+      for (final set in (ex['sets'] as List)) {
+        if (set['done'] != true) continue;
+        final kg = double.tryParse(set['kg'].toString()) ?? 0;
+        final reps = int.tryParse(set['reps'].toString()) ?? 0;
+        if (reps <= 0) continue;
+        final key = '$kg|$reps';
+        groups.putIfAbsent(key, () => {
+              'name': name,
+              'sets': 0,
+              'reps': reps,
+              'weight_kg': kg,
+            });
+        groups[key]!['sets'] = (groups[key]!['sets'] as int) + 1;
+      }
+      rows.addAll(groups.values);
+    }
+    return rows;
+  }
+
   void _saveWorkout() async {
     setState(() => _isLoading = true);
 
@@ -100,11 +129,36 @@ class _SaveWorkoutScreenState extends State<SaveWorkoutScreen> {
     final result = await ApiService.createWorkout(
       date: widget.date,
       notes: fullNotes,
+      durationMins: (widget.elapsedSeconds / 60).ceil(),
     );
 
+    var exercisesSaved = true;
+    if (result['success'] == true) {
+      final sessionId = result['data']['id'] as int;
+      for (final row in _exerciseRows()) {
+        final saved = await ApiService.logExercise(
+          sessionId: sessionId,
+          name: row['name'],
+          sets: row['sets'],
+          reps: row['reps'],
+          weightKg: row['weight_kg'],
+        );
+        if (saved['success'] != true) exercisesSaved = false;
+      }
+    }
+
+    if (!mounted) return;
     setState(() => _isLoading = false);
 
-    if (result['success']) {
+    if (result['success'] == true && !exercisesSaved) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Workout saved, but some exercises failed to save',
+            style: GoogleFonts.dmSans(color: Colors.white)),
+        backgroundColor: Colors.redAccent,
+      ));
+    }
+
+    if (result['success'] == true) {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -309,4 +363,4 @@ class _SaveWorkoutScreenState extends State<SaveWorkoutScreen> {
       ],
     );
   }
-}
+}
