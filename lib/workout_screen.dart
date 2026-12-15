@@ -57,7 +57,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         child: Skeleton(height: 20, width: 140, radius: 6),
       );
     }
-    return Column(
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -119,6 +121,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ],
         const SizedBox(height: 18),
       ],
+      ),
     );
   }
 
