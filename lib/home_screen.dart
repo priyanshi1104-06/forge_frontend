@@ -15,6 +15,7 @@ import 'coach_screen.dart';
 import 'checkin_screen.dart';
 import 'notifications_screen.dart';
 import 'widgets/streak_calendar.dart';
+import 'widgets/gemini_mark.dart';
 
 
 class HomeScreen extends StatefulWidget {
@@ -224,9 +225,9 @@ Future<void> _open(Widget page) async {
                   children: [
                     Row(
                       children: [
-                        _chip(Icons.auto_awesome, 'ASK AI', () => _open(const AiScreen())),
+                        _chip(const GeminiMark(size: 16), 'GEMINI', () => _open(const AiScreen())),
                         const SizedBox(width: 10),
-                        _chip(Icons.forum_outlined, 'COACH', () => _open(const CoachScreen())),
+                        _chip(const Icon(Icons.forum_outlined, color: Color(0xFFFFFFFF), size: 16), 'COACH', () => _open(const CoachScreen())),
                       ],
                     ),
                     const SizedBox(height: 28),
@@ -301,7 +302,7 @@ Future<void> _open(Widget page) async {
     );
   }
 
-  Widget _chip(IconData icon, String label, VoidCallback onTap) {
+  Widget _chip(Widget icon, String label, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -314,7 +315,7 @@ Future<void> _open(Widget page) async {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: ivoryWhite, size: 16),
+            icon,
             const SizedBox(width: 6),
             Text(label,
                 style: GoogleFonts.dmSans(
