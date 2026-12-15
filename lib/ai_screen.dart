@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api_service.dart';
+import 'widgets/gemini_mark.dart';
 
 class AiScreen extends StatefulWidget {
   const AiScreen({Key? key}) : super(key: key);
@@ -78,11 +79,11 @@ class _AiScreenState extends State<AiScreen> {
                     child: Icon(Icons.arrow_back_ios, color: ivoryWhite, size: 22),
                   ),
                   const SizedBox(width: 12),
-                  Text('ASK AI',
+                  Text('ASK GEMINI',
                       style: GoogleFonts.bebasNeue(
                           color: ivoryWhite, fontSize: 28, letterSpacing: 3)),
                   const SizedBox(width: 8),
-                  Icon(Icons.auto_awesome, color: midGrey, size: 18),
+                  const GeminiMark(size: 18),
                 ],
               ),
             ),
@@ -235,8 +236,7 @@ class _AiScreenState extends State<AiScreen> {
                             : Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Icon(Icons.auto_awesome,
-                                      color: Colors.black, size: 18),
+                                  const GeminiMark(size: 18, glow: false),
                                   const SizedBox(width: 8),
                                   Text('GENERATE PLAN',
                                       style: GoogleFonts.bebasNeue(

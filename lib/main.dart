@@ -56,9 +56,14 @@ class MainScreen extends StatefulWidget {
 
 class MainScreenState extends State<MainScreen> {
   int currentIndex = 0;
+  // Tabs are built the first time they're opened, so app start only loads Home.
+  final Set<int> _visited = {0};
 
   void changePage(int index) {
-    setState(() => currentIndex = index);
+    setState(() {
+      currentIndex = index;
+      _visited.add(index);
+    });
   }
 
   @override
@@ -69,8 +74,8 @@ class MainScreenState extends State<MainScreen> {
         index: currentIndex,
         children: [
           HomeScreen(currentIndex: currentIndex),
-          WorkoutScreen(currentIndex: currentIndex),
-          SettingsScreen(currentIndex: currentIndex),
+          _visited.contains(1) ? WorkoutScreen(currentIndex: currentIndex) : const SizedBox.shrink(),
+          _visited.contains(2) ? SettingsScreen(currentIndex: currentIndex) : const SizedBox.shrink(),
         ],
       ),
     );

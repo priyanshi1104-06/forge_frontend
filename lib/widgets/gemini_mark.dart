@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Google Gemini spark: four-colour gradient with a soft, slowly breathing glow.
@@ -51,31 +50,35 @@ class _GeminiPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final w = size.width;
     final rect = Offset.zero & size;
-    // right = blue, bottom = green, left = yellow, top = red (like the Gemini spark)
-    const shader = SweepGradient(
-      startAngle: 0,
-      endAngle: 2 * math.pi,
-      colors: [
-        Color(0xFF4285F4),
-        Color(0xFF34A853),
-        Color(0xFFFBBC04),
-        Color(0xFFEA4335),
-        Color(0xFF4285F4),
-      ],
-      stops: [0.0, 0.25, 0.5, 0.75, 1.0],
-    );
     final path = _spark(size);
+
     if (glow > 0) {
       canvas.drawPath(
         path,
         Paint()
-          ..shader = shader.createShader(rect)
-          ..colorFilter = ColorFilter.mode(Colors.white.withValues(alpha: glow), BlendMode.modulate)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, size.width * 0.35),
+          ..color = const Color(0xFF4285F4).withValues(alpha: glow)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.35),
       );
     }
-    canvas.drawPath(path, Paint()..shader = shader.createShader(rect));
+
+    // Blue body with soft red / yellow / green fades from the top, left and bottom tips.
+    canvas.save();
+    canvas.clipPath(path);
+    canvas.drawRect(rect, Paint()..color = const Color(0xFF4285F4));
+    void fade(Offset at, Color c) => canvas.drawRect(
+          rect,
+          Paint()
+            ..shader = RadialGradient(
+              colors: [c, c.withValues(alpha: 0)],
+              stops: const [0.0, 1.0],
+            ).createShader(Rect.fromCircle(center: at, radius: w * 0.55)),
+        );
+    fade(Offset(w * 0.5, 0), const Color(0xFFEA4335)); // top: red
+    fade(Offset(0, w * 0.5), const Color(0xFFFBBC04)); // left: yellow
+    fade(Offset(w * 0.5, w), const Color(0xFF34A853)); // bottom: green
+    canvas.restore();
   }
 
   @override

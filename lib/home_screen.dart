@@ -70,30 +70,26 @@ void didUpdateWidget(covariant HomeScreen oldWidget) {
 }
 
 void _loadUser() async {
-  // Show the cached name instantly, then confirm with the server.
+  // Show the cached name instantly; _loadDashboard brings the fresh one.
   final cached = await ApiService.cachedName();
   if (cached != null && cached.isNotEmpty && mounted) setState(() => aliasName = cached);
-  final result = await ApiService.getMe();
-  if (result['success'] && mounted) {
-    setState(() {
-      aliasName = result['data']['name'] ?? 'FORGE';
-      _isLoading = false;
-    });
-  }
   _loadProfileImage();
 }
 
 Future<void> _loadDashboard() async {
-  final results = await Future.wait([
-    ApiService.getProgressOverview(),
-    ApiService.getCheckinSummary(),
-    ApiService.getNotifications(),
-  ]);
-  if (!mounted) return;
+  // One request for the whole Home screen (name, streak, calendar, week, check-in, bell).
+  final r = await ApiService.getProgressOverview();
+  if (!mounted || r['success'] != true) return;
+  final data = Map<String, dynamic>.from(r['data']);
   setState(() {
-    if (results[0]['success'] == true) _overview = Map<String, dynamic>.from(results[0]['data']);
-    if (results[1]['success'] == true) _checkin = Map<String, dynamic>.from(results[1]['data']);
-    if (results[2]['success'] == true) _unread = (results[2]['data']['unread'] ?? 0) as int;
+    _overview = data;
+    if (data['checkin'] != null) _checkin = Map<String, dynamic>.from(data['checkin']);
+    _unread = (data['unread'] ?? 0) as int;
+    final name = data['name'];
+    if (name is String && name.isNotEmpty) {
+      aliasName = name;
+      _isLoading = false;
+    }
   });
 }
 
@@ -458,7 +454,7 @@ Future<void> _open(Widget page) async {
               children: [
                 stat('workouts', '${now['workouts']}', now['workouts'], last['workouts']),
                 stat('sets', '${now['sets']}', now['sets'], last['sets']),
-                stat('kg volume', fmtKg(now['volume_kg'] as num), now['volume_kg'], last['volume_kg']),
+                stat('volume', '${fmtKg(now['volume_kg'] as num)}${(now['volume_kg'] as num) >= 1000 ? '' : ' kg'}', now['volume_kg'], last['volume_kg']),
               ],
             ),
           ],
