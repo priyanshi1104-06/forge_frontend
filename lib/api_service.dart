@@ -10,7 +10,7 @@ class ApiService {
   ///   flutter build web --dart-define=API_URL=https://your-api.example.com
   static const String baseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'https://forge-backend-pi0q.onrender.com',
+    defaultValue: 'https://l46waawgsrrcafxuhq3ip7zu5i0gbzge.lambda-url.ap-south-1.on.aws',
   );
 
   static const Duration _timeout = Duration(seconds: 30);
