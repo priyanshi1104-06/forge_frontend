@@ -196,7 +196,7 @@ class _LogWorkoutScreenState extends State<LogWorkoutScreen> {
               final notes = _exercises.map((ex) {
                 final sets = (ex['sets'] as List)
                     .where((s) => s['done'] == true)
-                    .map((s) => '${s['kg']}kg x ${s['reps']} reps')
+                    .map((s) => '${s['kg']}'.trim().isEmpty ? '${s['reps']} reps' : '${s['kg']}kg x ${s['reps']} reps')
                     .join(', ');
                 return '${ex['name']}: $sets';
               }).join(' | ');

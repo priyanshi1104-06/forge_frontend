@@ -54,7 +54,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (_routines == null) {
       return const Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: Skeleton(height: 84, radius: 14),
+        child: Skeleton(height: 20, width: 140, radius: 6),
       );
     }
     return Column(
@@ -62,70 +62,61 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(children: [
-            Expanded(child: Text('ROUTINES', style: Forge.display(16, color: Forge.grey))),
-            GestureDetector(
-              onTap: () => _editRoutine(),
-              child: Text('+ NEW', style: Forge.display(16)),
-            ),
-          ]),
+          child: GestureDetector(
+            onTap: () => _editRoutine(),
+            behavior: HitTestBehavior.opaque,
+            child: Text('+ NEW ROUTINE', style: Forge.display(16)),
+          ),
         ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 84,
-          child: _routines!.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: ForgeCard(
-                    onTap: () => _editRoutine(),
-                    child: Text('Save your go-to workouts (like Push Day) and start them in one tap.',
-                        style: Forge.body(13, color: Forge.grey)),
-                  ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _routines!.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
-                  itemBuilder: (_, i) {
-                    final r = _routines![i];
-                    final count = (r['exercises'] as List).length;
-                    return GestureDetector(
-                      onTap: () => _startRoutine(r),
-                      onLongPress: () => _editRoutine(r),
-                      child: Container(
-                        width: 160,
-                        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-                        decoration: Forge.cardDecoration(),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text('${r['name']}'.toUpperCase(),
-                                      maxLines: 1, overflow: TextOverflow.ellipsis, style: Forge.display(18, spacing: 1)),
-                                  Text('$count exercise${count == 1 ? '' : 's'}', style: Forge.body(12, color: Forge.grey)),
-                                  const SizedBox(height: 4),
-                                  Text('TAP TO START', style: Forge.display(12, color: Forge.flame, spacing: 1)),
-                                ],
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: () => _editRoutine(r),
-                              child: const Padding(
-                                padding: EdgeInsets.all(6),
-                                child: Icon(Icons.edit_outlined, color: Color(0xFF666666), size: 18),
-                              ),
-                            ),
-                          ],
+        if (_routines!.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 84,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              scrollDirection: Axis.horizontal,
+              itemCount: _routines!.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (_, i) {
+                final r = _routines![i];
+                final count = (r['exercises'] as List).length;
+                return GestureDetector(
+                  onTap: () => _startRoutine(r),
+                  onLongPress: () => _editRoutine(r),
+                  child: Container(
+                    width: 160,
+                    padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+                    decoration: Forge.cardDecoration(),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text('${r['name']}'.toUpperCase(),
+                                  maxLines: 1, overflow: TextOverflow.ellipsis, style: Forge.display(18, spacing: 1)),
+                              Text('$count exercise${count == 1 ? '' : 's'}', style: Forge.body(12, color: Forge.grey)),
+                              const SizedBox(height: 4),
+                              Text('TAP TO START', style: Forge.display(12, color: Forge.flame, spacing: 1)),
+                            ],
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                ),
-        ),
+                        GestureDetector(
+                          onTap: () => _editRoutine(r),
+                          child: const Padding(
+                            padding: EdgeInsets.all(6),
+                            child: Icon(Icons.edit_outlined, color: Color(0xFF666666), size: 18),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
         const SizedBox(height: 18),
       ],
     );

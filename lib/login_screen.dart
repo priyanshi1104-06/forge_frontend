@@ -35,8 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const Spacer(),
 
               // Dumbbell icon
-              Icon(Icons.fitness_center_rounded,
-                  color: ivoryWhite, size: 48),
+              Icon(Icons.fitness_center_rounded, color: ivoryWhite, size: 48),
               const SizedBox(height: 16),
 
               // FORGE wordmark
@@ -72,11 +71,12 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SignupScreen(),
                       transitionsBuilder:
                           (context, animation, secondaryAnimation, child) {
-                        return FadeTransition(
-                            opacity: animation, child: child);
-                      },
-                      transitionDuration:
-                          const Duration(milliseconds: 400),
+                            return FadeTransition(
+                              opacity: animation,
+                              child: child,
+                            );
+                          },
+                      transitionDuration: const Duration(milliseconds: 400),
                     ),
                   );
                 },
@@ -107,8 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: RichText(
                   text: TextSpan(
                     text: 'Already a beast? ',
-                    style: GoogleFonts.dmSans(
-                        color: midGrey, fontSize: 14),
+                    style: GoogleFonts.dmSans(color: midGrey, fontSize: 14),
                     children: [
                       TextSpan(
                         text: 'Log In',
@@ -165,108 +164,134 @@ class _LoginScreenState extends State<LoginScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          left: 24,
-          right: 24,
-          top: 32,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 32,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'WELCOME BACK',
-              style: GoogleFonts.bebasNeue(
-                color: ivoryWhite,
-                fontSize: 28,
-                letterSpacing: 3,
-              ),
+      builder: (context) {
+        String? error;
+        return StatefulBuilder(
+          builder: (context, setSheet) => Padding(
+            padding: EdgeInsets.only(
+              left: 24,
+              right: 24,
+              top: 32,
+              bottom: MediaQuery.of(context).viewInsets.bottom + 32,
             ),
-            const SizedBox(height: 24),
-            _buildTextField(
-                controller: _emailController,
-                hint: 'Email',
-                icon: Icons.mail_outline),
-            const SizedBox(height: 12),
-            _buildTextField(
-                controller: _passwordController,
-                hint: 'Password',
-                icon: Icons.lock_outline,
-                obscure: true),
-            const SizedBox(height: 24),
-            GestureDetector(
-  onTap: () async {
-    if (_isLoggingIn) return;
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
-
-    if (email.isEmpty || password.isEmpty) return;
-
-    setState(() => _isLoggingIn = true);
-    try {
-      final result = await ApiService.login(
-        email: email,
-        password: password,
-      );
-
-      if (result['success']) {
-        Navigator.pop(context);
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (context) => const MainScreen(),
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result['message'] ?? 'Login failed',
-              style: GoogleFonts.dmSans(color: Colors.white),
-            ),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isLoggingIn = false);
-    }
-  },
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                decoration: BoxDecoration(
-                  color: ivoryWhite,
-                  borderRadius: BorderRadius.circular(10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'WELCOME BACK',
+                  style: GoogleFonts.bebasNeue(
+                    color: ivoryWhite,
+                    fontSize: 28,
+                    letterSpacing: 3,
+                  ),
                 ),
-                child: _isLoggingIn
-                    ? SizedBox(
-                        height: 20,
-                        child: Center(
-                          child: SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                const SizedBox(height: 24),
+                _buildTextField(
+                  controller: _emailController,
+                  hint: 'Email',
+                  icon: Icons.mail_outline,
+                ),
+                const SizedBox(height: 12),
+                _buildTextField(
+                  controller: _passwordController,
+                  hint: 'Password',
+                  icon: Icons.lock_outline,
+                  obscure: true,
+                ),
+                if (error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    error!,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.dmSans(
+                      color: Colors.redAccent,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 24),
+                GestureDetector(
+                  onTap: () async {
+                    if (_isLoggingIn) return;
+                    final email = _emailController.text.trim();
+                    final password = _passwordController.text;
+
+                    if (email.isEmpty || password.isEmpty) {
+                      setSheet(() => error = 'Enter your email and password.');
+                      return;
+                    }
+
+                    setSheet(() {
+                      _isLoggingIn = true;
+                      error = null;
+                    });
+                    try {
+                      final result = await ApiService.login(
+                        email: email,
+                        password: password,
+                      );
+
+                      if (result['success']) {
+                        Navigator.pop(context);
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (context) => const MainScreen(),
+                          ),
+                        );
+                      } else {
+                        final msg = (result['message'] ?? '').toString();
+                        setSheet(
+                          () => error = msg.toLowerCase().contains('invalid')
+                              ? 'Wrong email or password. New here? Sign up.'
+                              : (msg.isEmpty
+                                    ? 'Login failed. Try again.'
+                                    : msg),
+                        );
+                      }
+                    } finally {
+                      _isLoggingIn = false;
+                      if (context.mounted) setSheet(() {});
+                    }
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    decoration: BoxDecoration(
+                      color: ivoryWhite,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: _isLoggingIn
+                        ? SizedBox(
+                            height: 20,
+                            child: Center(
+                              child: SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.black,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : Text(
+                            'LOG IN',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.bebasNeue(
+                              color: Colors.black,
+                              fontSize: 20,
+                              letterSpacing: 3,
                             ),
                           ),
-                        ),
-                      )
-                    : Text(
-                        'LOG IN',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.bebasNeue(
-                          color: Colors.black,
-                          fontSize: 20,
-                          letterSpacing: 3,
-                        ),
-                      ),
-              ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 

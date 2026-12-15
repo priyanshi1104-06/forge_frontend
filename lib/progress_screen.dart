@@ -145,7 +145,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         stat('WORKOUTS', t['workouts'], l['workouts'], n),
         stat('MINUTES', t['minutes'], l['minutes'], n),
         stat('SETS', t['sets'], l['sets'], n),
-        stat('VOLUME KG', t['volume_kg'], l['volume_kg'], fmtKg),
+        stat('VOLUME', t['volume_kg'], l['volume_kg'], (v) => v < 1000 ? '${fmtKg(v)} kg' : fmtKg(v)),
       ]),
     );
   }
