@@ -1,11 +1,11 @@
 {
-    "name": "forge_app",
-    "short_name": "forge_app",
+    "name": "FORGE",
+    "short_name": "FORGE",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "FORGE v2: your AI gym coach powered by Google Gemini. Coach chat, streaks, progress charts, one-tap routines and smart reminders. Free.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
