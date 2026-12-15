@@ -406,4 +406,79 @@ class ApiService {
 
   static Future<Map<String, dynamic>> getProgressSummary() =>
       _simple('GET', '/progress/summary');
+
+  // ---------------------------------------------------------------------------
+  // Cached user info (instant UI while the network catches up)
+  // ---------------------------------------------------------------------------
+
+  static Future<String?> cachedName() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('name');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Phase 2: progress, routines, check-ins, coach, notifications
+  // ---------------------------------------------------------------------------
+
+  static Future<Map<String, dynamic>> getProgressOverview({int? year, int? month}) {
+    final q = (year != null && month != null) ? '?year=$year&month=$month' : '';
+    return _simple('GET', '/progress/overview$q');
+  }
+
+  static Future<Map<String, dynamic>> getCalendar(int year, int month) =>
+      _simple('GET', '/progress/calendar?year=$year&month=$month');
+
+  static Future<Map<String, dynamic>> getVolumeTrend({int weeks = 12}) =>
+      _simple('GET', '/progress/volume?weeks=$weeks');
+
+  static Future<Map<String, dynamic>> getLifts() => _simple('GET', '/progress/lifts');
+
+  static Future<Map<String, dynamic>> getLiftHistory(String name) =>
+      _simple('GET', '/progress/lifts/${Uri.encodeComponent(name)}/history');
+
+  static Future<Map<String, dynamic>> getPRs() => _simple('GET', '/progress/prs');
+
+  static Future<Map<String, dynamic>> getRoutines() => _simple('GET', '/routines');
+
+  static Future<Map<String, dynamic>> saveRoutine({
+    int? id,
+    required String name,
+    required List<Map<String, dynamic>> exercises,
+  }) {
+    final body = {'name': name, 'exercises': exercises};
+    return id == null
+        ? _simple('POST', '/routines', body: body, fallbackError: 'Could not save routine')
+        : _simple('PUT', '/routines/$id', body: body, fallbackError: 'Could not save routine');
+  }
+
+  static Future<bool> deleteRoutine(int id) async =>
+      (await _simple('DELETE', '/routines/$id'))['success'] == true;
+
+  static Future<Map<String, dynamic>> getCheckins() => _simple('GET', '/checkins');
+
+  static Future<Map<String, dynamic>> getCheckinSummary() => _simple('GET', '/checkins/summary');
+
+  static Future<Map<String, dynamic>> createCheckin({required double weightKg, double? heightCm}) =>
+      _simple('POST', '/checkins',
+          body: {'weight_kg': weightKg, if (heightCm != null && heightCm > 0) 'height_cm': heightCm},
+          fallbackError: 'Could not save check-in');
+
+  static Future<Map<String, dynamic>> getCoachMessages() => _simple('GET', '/coach/messages');
+
+  static Future<Map<String, dynamic>> sendCoachMessage(String content) => _simple(
+        'POST',
+        '/coach/messages',
+        body: {'content': content},
+        timeout: const Duration(seconds: 60),
+        fallbackError: 'Coach could not answer',
+      );
+
+  static Future<bool> clearCoachMessages() async =>
+      (await _simple('DELETE', '/coach/messages'))['success'] == true;
+
+  static Future<Map<String, dynamic>> getNotifications() => _simple('GET', '/notifications');
+
+  static Future<void> markNotificationsRead() async {
+    await _simple('POST', '/notifications/read-all');
+  }
 }

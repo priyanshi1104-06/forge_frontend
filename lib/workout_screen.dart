@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'main.dart';
 import 'api_service.dart';
 import 'log_workout_screen.dart';
+import 'routine_editor_screen.dart';
+import 'theme.dart';
 
 class WorkoutScreen extends StatefulWidget {
   final int currentIndex;
@@ -22,11 +24,111 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   bool _showForgeLabel = false;
   bool _isLoading = true;
   List<Map<String, dynamic>> workouts = [];
+  List<Map<String, dynamic>>? _routines;
 
   @override
   void initState() {
     super.initState();
     _loadWorkouts();
+    _loadRoutines();
+  }
+
+  Future<void> _loadRoutines() async {
+    final r = await ApiService.getRoutines();
+    if (!mounted) return;
+    setState(() => _routines = r['success'] == true
+        ? List<Map<String, dynamic>>.from((r['data'] as List).map((e) => Map<String, dynamic>.from(e)))
+        : []);
+  }
+
+  void _startRoutine(Map<String, dynamic> routine) {
+    Navigator.push(context, Forge.route(LogWorkoutScreen(routine: routine))).then((_) => _loadWorkouts());
+  }
+
+  Future<void> _editRoutine([Map<String, dynamic>? routine]) async {
+    final changed = await Navigator.push<bool>(context, Forge.route(RoutineEditorScreen(routine: routine)));
+    if (changed == true) _loadRoutines();
+  }
+
+  Widget _routinesStrip() {
+    if (_routines == null) {
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Skeleton(height: 84, radius: 14),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(children: [
+            Expanded(child: Text('ROUTINES', style: Forge.display(16, color: Forge.grey))),
+            GestureDetector(
+              onTap: () => _editRoutine(),
+              child: Text('+ NEW', style: Forge.display(16)),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 84,
+          child: _routines!.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: ForgeCard(
+                    onTap: () => _editRoutine(),
+                    child: Text('Save your go-to workouts (like Push Day) and start them in one tap.',
+                        style: Forge.body(13, color: Forge.grey)),
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _routines!.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) {
+                    final r = _routines![i];
+                    final count = (r['exercises'] as List).length;
+                    return GestureDetector(
+                      onTap: () => _startRoutine(r),
+                      onLongPress: () => _editRoutine(r),
+                      child: Container(
+                        width: 160,
+                        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+                        decoration: Forge.cardDecoration(),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text('${r['name']}'.toUpperCase(),
+                                      maxLines: 1, overflow: TextOverflow.ellipsis, style: Forge.display(18, spacing: 1)),
+                                  Text('$count exercise${count == 1 ? '' : 's'}', style: Forge.body(12, color: Forge.grey)),
+                                  const SizedBox(height: 4),
+                                  Text('TAP TO START', style: Forge.display(12, color: Forge.flame, spacing: 1)),
+                                ],
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => _editRoutine(r),
+                              child: const Padding(
+                                padding: EdgeInsets.all(6),
+                                child: Icon(Icons.edit_outlined, color: Color(0xFF666666), size: 18),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        const SizedBox(height: 18),
+      ],
+    );
   }
 
   void _loadWorkouts() async {
@@ -163,8 +265,7 @@ return {'name': name, 'exercises': exercises, 'date': workout['date'].toString()
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                            builder: (context) => const LogWorkoutScreen()),
+                        Forge.route(const LogWorkoutScreen()),
                       ).then((_) => _loadWorkouts());
                     },
                     child: Container(
@@ -181,6 +282,8 @@ return {'name': name, 'exercises': exercises, 'date': workout['date'].toString()
               ),
             ),
 
+            _routinesStrip(),
+
             // Heading
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
@@ -192,8 +295,13 @@ return {'name': name, 'exercises': exercises, 'date': workout['date'].toString()
             // Workout list
             Expanded(
               child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(color: Colors.white))
+                  ? ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      children: List.generate(
+                          3,
+                          (_) => const Padding(
+                              padding: EdgeInsets.only(bottom: 16), child: Skeleton(height: 110, radius: 14))),
+                    )
                   : workouts.isEmpty
                       ? Center(
                           child: Text('NO PAST RECORDS',

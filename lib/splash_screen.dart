@@ -33,42 +33,43 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _start() async {
-    // Show the logo for at least as long as before, while the server wakes up.
-    final minDelay = Future.delayed(const Duration(seconds: 3));
-
-    var slowShown = false;
-    final wake = ApiService.wakeUp();
-    Future.delayed(const Duration(seconds: 4), () {
-      if (mounted && !slowShown) {
-        slowShown = true;
-        setState(() => _status = 'Waking up the server…');
-      }
-    });
-    final awake = await wake;
-    slowShown = true;
-    await minDelay;
-    if (!mounted) return;
-
-    if (!awake) {
-      setState(() => _status = 'Server is taking long. Trying anyway…');
-    }
+    // Short logo moment; the work below runs in parallel with it.
+    final minDelay = Future.delayed(const Duration(milliseconds: 1100));
 
     final isLoggedIn = await ApiService.isLoggedIn();
     if (!isLoggedIn) {
+      ApiService.wakeUp(); // warm the server while the user types, don't wait for it
+      await minDelay;
       _go(const LoginScreen());
       return;
     }
 
-    final me = await ApiService.getMe();
-    if (me['success'] != true) {
-      if (me['expired'] == true) {
-        await ApiService.logout();
+    // One call decides where to go: the profile (it also refreshes the session if needed).
+    var showedWaking = false;
+    final slow = Future.delayed(const Duration(milliseconds: 2500), () {
+      if (mounted && !showedWaking) {
+        showedWaking = true;
+        setState(() => _status = 'Waking up the server…');
       }
+    });
+    var profile = await ApiService.getProfile();
+    if (profile['success'] != true && profile['expired'] != true) {
+      // Network hiccup or cold server: wait for it once, then retry.
+      await ApiService.wakeUp();
+      profile = await ApiService.getProfile();
+    }
+    showedWaking = true;
+    slow.ignore();
+    await minDelay;
+    if (!mounted) return;
+
+    if (profile['success'] != true) {
+      if (profile['expired'] == true) await ApiService.logout();
       _go(const LoginScreen());
       return;
     }
-
-    final calibrated = await ApiService.isCalibrated();
+    final calibrated = profile['data'] is Map && profile['data']['is_calibrated'] == true;
+    if (calibrated) await ApiService.setCalibrated();
     _go(calibrated ? const MainScreen() : const CalibrateScreen());
   }
 

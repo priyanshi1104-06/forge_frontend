@@ -11,12 +11,14 @@ class WorkoutCompleteScreen extends StatefulWidget {
   final String duration;
   final double volume;
   final int sets;
+  final List<String> newPRs;
 
   const WorkoutCompleteScreen({
     Key? key,
     required this.duration,
     required this.volume,
     required this.sets,
+    this.newPRs = const [],
   }) : super(key: key);
 
   @override
@@ -127,6 +129,43 @@ void _loadComparison() async {
                 const SizedBox(height: 8),
                 Text('Workout complete',
                     style: GoogleFonts.dmSans(color: midGrey, fontSize: 14)),
+                if (widget.newPRs.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.8, end: 1),
+                    duration: const Duration(milliseconds: 600),
+                    curve: Curves.elasticOut,
+                    builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 24),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: cardColor,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFFF8A3D)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.emoji_events, color: Color(0xFFFF8A3D), size: 26),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(widget.newPRs.length == 1 ? 'NEW PR!' : '${widget.newPRs.length} NEW PRS!',
+                                    style: GoogleFonts.bebasNeue(
+                                        color: const Color(0xFFFF8A3D), fontSize: 22, letterSpacing: 2)),
+                                Text(widget.newPRs.join(', '),
+                                    style: GoogleFonts.dmSans(color: ivoryWhite, fontSize: 13)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 32),
 

@@ -4,7 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'save_workout_screen.dart';
 
 class LogWorkoutScreen extends StatefulWidget {
-  const LogWorkoutScreen({Key? key}) : super(key: key);
+  /// Optional routine to start from: {'name': ..., 'exercises': [{name, sets, reps, weight_kg}]}.
+  final Map<String, dynamic>? routine;
+  const LogWorkoutScreen({Key? key, this.routine}) : super(key: key);
 
   @override
   State<LogWorkoutScreen> createState() => _LogWorkoutScreenState();
@@ -28,6 +30,20 @@ class _LogWorkoutScreenState extends State<LogWorkoutScreen> {
   @override
   void initState() {
     super.initState();
+    final routine = widget.routine;
+    if (routine != null) {
+      for (final ex in (routine['exercises'] as List? ?? [])) {
+        final w = ex['weight_kg'];
+        final kg = w == null ? '' : ((w as num) == w.roundToDouble() ? w.toInt().toString() : w.toString());
+        _exercises.add({
+          'name': ex['name'],
+          'sets': <Map<String, dynamic>>[
+            for (var i = 0; i < ((ex['sets'] ?? 1) as int); i++)
+              {'kg': kg, 'reps': '${ex['reps'] ?? ''}', 'done': false}
+          ],
+        });
+      }
+    }
     _stopwatch.start();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       setState(() {
@@ -195,6 +211,7 @@ class _LogWorkoutScreenState extends State<LogWorkoutScreen> {
                     notes: notes,
                     elapsedSeconds: _elapsedSeconds,
                     exercises: _exercises,
+                    routineName: widget.routine?['name'],
                   ),
                 ),
               );
@@ -327,7 +344,9 @@ class _LogWorkoutScreenState extends State<LogWorkoutScreen> {
                                   ),
                                   SizedBox(
                                     width: 90,
-                                    child: TextField(
+                                    child: TextFormField(
+                                      key: ValueKey('kg-${identityHashCode(set)}'),
+                                      initialValue: '${set['kg'] ?? ''}',
                                       keyboardType: TextInputType.number,
                                       style: GoogleFonts.dmSans(color: ivoryWhite, fontSize: 16),
                                       cursorColor: ivoryWhite,
@@ -343,7 +362,9 @@ class _LogWorkoutScreenState extends State<LogWorkoutScreen> {
                                   ),
                                   SizedBox(
                                     width: 90,
-                                    child: TextField(
+                                    child: TextFormField(
+                                      key: ValueKey('reps-${identityHashCode(set)}'),
+                                      initialValue: '${set['reps'] ?? ''}',
                                       keyboardType: TextInputType.number,
                                       style: GoogleFonts.dmSans(color: ivoryWhite, fontSize: 16),
                                       cursorColor: ivoryWhite,
@@ -456,4 +477,4 @@ class _LogWorkoutScreenState extends State<LogWorkoutScreen> {
       ],
     );
   }
-}
+}

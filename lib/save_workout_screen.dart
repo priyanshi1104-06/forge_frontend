@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
-import 'dart:io';
 import 'api_service.dart';
 import 'workout_complete_screen.dart';
 import 'main.dart';
-import 'workout_complete_screen.dart';
 
 class SaveWorkoutScreen extends StatefulWidget {
   final String duration;
@@ -15,6 +13,7 @@ class SaveWorkoutScreen extends StatefulWidget {
   final String notes;
   final int elapsedSeconds;
   final List<Map<String, dynamic>> exercises;
+  final String? routineName;
 
   const SaveWorkoutScreen({
     Key? key,
@@ -25,6 +24,7 @@ class SaveWorkoutScreen extends StatefulWidget {
     required this.notes,
     required this.elapsedSeconds,
     this.exercises = const [],
+    this.routineName,
   }) : super(key: key);
 
   @override
@@ -42,6 +42,37 @@ class _SaveWorkoutScreenState extends State<SaveWorkoutScreen> {
   final TextEditingController _descController = TextEditingController();
   XFile? _photo;
   bool _isLoading = false;
+  bool _saveAsRoutine = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.routineName != null) _titleController.text = widget.routineName!;
+  }
+
+  /// Routine template from this session: set count, last reps and top weight per exercise.
+  List<Map<String, dynamic>> _routineExercises() {
+    final out = <Map<String, dynamic>>[];
+    for (final ex in widget.exercises) {
+      final name = (ex['name'] ?? '').toString().trim();
+      final sets = (ex['sets'] as List).where((s) => s['done'] == true).toList();
+      if (name.isEmpty || sets.isEmpty) continue;
+      double? top;
+      int reps = 10;
+      for (final st in sets) {
+        final kg = double.tryParse(st['kg'].toString());
+        if (kg != null && (top == null || kg > top)) top = kg;
+        reps = int.tryParse(st['reps'].toString()) ?? reps;
+      }
+      out.add({
+        'name': name.length > 80 ? name.substring(0, 80) : name,
+        'sets': sets.length.clamp(1, 20),
+        'reps': reps.clamp(1, 100),
+        if (top != null) 'weight_kg': top,
+      });
+    }
+    return out;
+  }
 
   String get _formattedDateTime {
     final now = DateTime.now();
@@ -133,6 +164,7 @@ class _SaveWorkoutScreenState extends State<SaveWorkoutScreen> {
     );
 
     var exercisesSaved = true;
+    final newPRs = <String>{};
     if (result['success'] == true) {
       final sessionId = result['data']['id'] as int;
       for (final row in _exerciseRows()) {
@@ -144,6 +176,14 @@ class _SaveWorkoutScreenState extends State<SaveWorkoutScreen> {
           weightKg: row['weight_kg'],
         );
         if (saved['success'] != true) exercisesSaved = false;
+        if (saved['success'] == true && saved['data']['new_pr'] == true) newPRs.add(row['name']);
+      }
+      if (_saveAsRoutine) {
+        final ex = _routineExercises();
+        if (ex.isNotEmpty) {
+          final name = title.length > 60 ? title.substring(0, 60) : title;
+          await ApiService.saveRoutine(name: name, exercises: ex);
+        }
       }
     }
 
@@ -166,6 +206,7 @@ class _SaveWorkoutScreenState extends State<SaveWorkoutScreen> {
             duration: widget.duration,
             volume: widget.volume,
             sets: widget.sets,
+            newPRs: newPRs.toList(),
           ),
         ),
       );
@@ -302,6 +343,33 @@ class _SaveWorkoutScreenState extends State<SaveWorkoutScreen> {
                   ),
                   Divider(color: cardBorder, height: 1),
 
+                  if (widget.routineName == null) ...[
+                    GestureDetector(
+                      onTap: () => setState(() => _saveAsRoutine = !_saveAsRoutine),
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: Row(
+                          children: [
+                            Icon(Icons.bookmark_add_outlined, color: midGrey, size: 22),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Text('Save as routine',
+                                  style: GoogleFonts.dmSans(color: ivoryWhite, fontSize: 14)),
+                            ),
+                            Switch(
+                              value: _saveAsRoutine,
+                              onChanged: (v) => setState(() => _saveAsRoutine = v),
+                              activeThumbColor: Colors.black,
+                              activeTrackColor: ivoryWhite,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Divider(color: cardBorder, height: 1),
+                  ],
+
                   // Description
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -363,4 +431,4 @@ class _SaveWorkoutScreenState extends State<SaveWorkoutScreen> {
       ],
     );
   }
-}
+}

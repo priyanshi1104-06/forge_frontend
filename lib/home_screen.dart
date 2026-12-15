@@ -9,6 +9,12 @@ import 'login_screen.dart';
 import 'dart:typed_data';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'theme.dart';
+import 'progress_screen.dart';
+import 'coach_screen.dart';
+import 'checkin_screen.dart';
+import 'notifications_screen.dart';
+import 'widgets/streak_calendar.dart';
 
 
 class HomeScreen extends StatefulWidget {
@@ -27,10 +33,13 @@ class _HomeScreenState extends State<HomeScreen> {
   static const Color cardColor = Color(0xFF111111);
   static const Color cardBorder = Color(0xFF222222);
 
-   String aliasName = "PRIYANSHI";
+  String aliasName = "";
   String? profileImageUrl;
   Uint8List? _imageBytes;
 bool _isLoading = true;
+  Map<String, dynamic>? _overview;
+  Map<String, dynamic>? _checkin;
+  int _unread = 0;
 
   final List<String> quotes = [
     "The iron never lies to you.",
@@ -50,17 +59,46 @@ void initState() {
   super.initState();
   currentQuote = quotes[Random().nextInt(quotes.length)];
   _loadUser();
+  _loadDashboard();
+}
+
+@override
+void didUpdateWidget(covariant HomeScreen oldWidget) {
+  super.didUpdateWidget(oldWidget);
+  if (widget.currentIndex == 0 && oldWidget.currentIndex != 0) _loadDashboard();
 }
 
 void _loadUser() async {
+  // Show the cached name instantly, then confirm with the server.
+  final cached = await ApiService.cachedName();
+  if (cached != null && cached.isNotEmpty && mounted) setState(() => aliasName = cached);
   final result = await ApiService.getMe();
-  if (result['success']) {
+  if (result['success'] && mounted) {
     setState(() {
       aliasName = result['data']['name'] ?? 'FORGE';
       _isLoading = false;
     });
   }
   _loadProfileImage();
+}
+
+Future<void> _loadDashboard() async {
+  final results = await Future.wait([
+    ApiService.getProgressOverview(),
+    ApiService.getCheckinSummary(),
+    ApiService.getNotifications(),
+  ]);
+  if (!mounted) return;
+  setState(() {
+    if (results[0]['success'] == true) _overview = Map<String, dynamic>.from(results[0]['data']);
+    if (results[1]['success'] == true) _checkin = Map<String, dynamic>.from(results[1]['data']);
+    if (results[2]['success'] == true) _unread = (results[2]['data']['unread'] ?? 0) as int;
+  });
+}
+
+Future<void> _open(Widget page) async {
+  await Navigator.push(context, Forge.route(page));
+  _loadDashboard();
 }
 
   Future<void> _loadProfileImage() async {
@@ -139,10 +177,12 @@ void _loadUser() async {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.home_rounded, color: ivoryWhite, size: 28),
+                  const Spacer(),
+                  _buildBell(),
+                  const SizedBox(width: 14),
                   Column(
                     children: [
                       CircleAvatar(
@@ -153,7 +193,7 @@ void _loadUser() async {
                             : (profileImageUrl != null ? NetworkImage(profileImageUrl!) : null),
                         child: _imageBytes == null && profileImageUrl == null
                             ? Text(
-                                getInitials(aliasName),
+                                aliasName.isEmpty ? '' : getInitials(aliasName),
                                 style: GoogleFonts.dmSans(
                                   color: ivoryWhite,
                                   fontSize: 13,
@@ -175,105 +215,79 @@ void _loadUser() async {
 
             // Body
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              child: RefreshIndicator(
+                color: Colors.black,
+                backgroundColor: ivoryWhite,
+                onRefresh: _loadDashboard,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                   children: [
-                    // ASK AI button
-                    GestureDetector(
-                      onTap: () {
-  Navigator.push(
-    context,
-    MaterialPageRoute(builder: (context) => const AiScreen()),
-  );
-},
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: cardColor,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: cardBorder),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.auto_awesome, color: ivoryWhite, size: 16),
-                            const SizedBox(width: 6),
-                            Text(
-                              'ASK AI',
-                              style: GoogleFonts.dmSans(
-                                color: ivoryWhite,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 1.5,
+                    Row(
+                      children: [
+                        _chip(Icons.auto_awesome, 'ASK AI', () => _open(const AiScreen())),
+                        const SizedBox(width: 10),
+                        _chip(Icons.forum_outlined, 'COACH', () => _open(const CoachScreen())),
+                      ],
+                    ),
+                    const SizedBox(height: 28),
+                    Center(
+                      child: Text(getGreeting(),
+                          style: GoogleFonts.bebasNeue(color: midGrey, fontSize: 28, letterSpacing: 2)),
+                    ),
+                    Center(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        child: aliasName.isEmpty
+                            ? const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 8),
+                                child: Skeleton(height: 40, width: 180))
+                            : Text(
+                                aliasName.toUpperCase(),
+                                key: ValueKey(aliasName),
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.bebasNeue(
+                                    color: ivoryWhite, fontSize: 52, letterSpacing: 3, height: 0.9),
                               ),
-                            ),
-                          ],
-                        ),
                       ),
                     ),
-
-                    // Greeting + Quote centered
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            getGreeting(),
-                            style: GoogleFonts.bebasNeue(
-                              color: midGrey,
-                              fontSize: 28,
-                              letterSpacing: 2,
-                            ),
+                    const SizedBox(height: 24),
+                    if (_checkin != null && _checkin!['due'] == true) ...[
+                      _checkinBanner(),
+                      const SizedBox(height: 14),
+                    ],
+                    _overview == null
+                        ? const _StreakSkeleton()
+                        : StreakCalendarCard(
+                            streak: Map<String, dynamic>.from(_overview!['streak']),
+                            calendar: List<Map<String, dynamic>>.from(
+                                (_overview!['calendar'] as List).map((e) => Map<String, dynamic>.from(e))),
                           ),
-                          Text(
-                            aliasName,
-                            style: GoogleFonts.bebasNeue(
-                              color: ivoryWhite,
-                              fontSize: 52,
-                              letterSpacing: 3,
-                              height: 0.9,
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 20, vertical: 16),
-                            decoration: BoxDecoration(
-                              color: cardColor,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: cardBorder),
-                            ),
-                            child: Text(
-                              currentQuote.toUpperCase(),
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.bebasNeue(
-                                color: ivoryWhite,
-                                fontSize: 16,
-                                letterSpacing: 2,
-                                height: 1.5,
-                              ),
-                            ),
-                          ),
-                        ],
+                    const SizedBox(height: 14),
+                    _overview == null
+                        ? const Skeleton(height: 96, radius: 14)
+                        : _weekCard(Map<String, dynamic>.from(_overview!['week'])),
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                      decoration: BoxDecoration(
+                        color: cardColor,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: cardBorder),
+                      ),
+                      child: Text(
+                        currentQuote.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.bebasNeue(
+                            color: ivoryWhite, fontSize: 16, letterSpacing: 2, height: 1.5),
                       ),
                     ),
-
-                    // Cards at bottom
+                    const SizedBox(height: 14),
                     _buildActionCard(
-  title: 'LOG WORKOUT',
-  subtitle: 'Record your session',
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const LogWorkoutScreen()),
-    );
-  },
-),
-                    const SizedBox(height: 16),
+                      title: 'LOG WORKOUT',
+                      subtitle: 'Record your session',
+                      onTap: () => _open(const LogWorkoutScreen()),
+                    ),
                   ],
                 ),
               ),
@@ -281,6 +295,148 @@ void _loadUser() async {
 
             // Bottom nav
             _buildBottomNav(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(IconData icon, String label, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: cardBorder),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: ivoryWhite, size: 16),
+            const SizedBox(width: 6),
+            Text(label,
+                style: GoogleFonts.dmSans(
+                    color: ivoryWhite, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1.5)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBell() {
+    return GestureDetector(
+      onTap: () => _open(const NotificationsScreen()),
+      child: SizedBox(
+        width: 32,
+        height: 32,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const Center(child: Icon(Icons.notifications_none_rounded, color: Colors.white, size: 26)),
+            if (_unread > 0)
+              Positioned(
+                right: 0,
+                top: 0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(color: Forge.red, borderRadius: BorderRadius.circular(10)),
+                  child: Text(_unread > 9 ? '9+' : '$_unread',
+                      style: GoogleFonts.dmSans(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _checkinBanner() {
+    return GestureDetector(
+      onTap: () => _open(const CheckinScreen()),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: ivoryWhite.withOpacity(0.6)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.monitor_weight_outlined, color: Colors.white, size: 26),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('MONTHLY CHECK-IN', style: GoogleFonts.bebasNeue(color: ivoryWhite, fontSize: 20, letterSpacing: 2)),
+                  Text('Log your weight to update your BMI trend',
+                      style: GoogleFonts.dmSans(color: midGrey, fontSize: 12)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Colors.white),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _weekCard(Map<String, dynamic> week) {
+    final now = Map<String, dynamic>.from(week['this_week']);
+    final last = Map<String, dynamic>.from(week['last_week']);
+    Widget stat(String label, String value, num cur, num prev) {
+      final up = cur > prev;
+      final down = cur < prev;
+      return Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(value, style: GoogleFonts.bebasNeue(color: ivoryWhite, fontSize: 28, letterSpacing: 1)),
+                if (up || down) ...[
+                  const SizedBox(width: 4),
+                  Icon(up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+                      size: 14, color: up ? Forge.green : midGrey),
+                ],
+              ],
+            ),
+            Text(label, style: GoogleFonts.dmSans(color: midGrey, fontSize: 11)),
+          ],
+        ),
+      );
+    }
+
+    return GestureDetector(
+      onTap: () => _open(const ProgressScreen()),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: cardBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text('THIS WEEK', style: GoogleFonts.bebasNeue(color: midGrey, fontSize: 16, letterSpacing: 2)),
+                const Spacer(),
+                Text('PROGRESS', style: GoogleFonts.bebasNeue(color: ivoryWhite, fontSize: 16, letterSpacing: 2)),
+                const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 20),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                stat('workouts', '${now['workouts']}', now['workouts'], last['workouts']),
+                stat('sets', '${now['sets']}', now['sets'], last['sets']),
+                stat('kg volume', fmtKg(now['volume_kg'] as num), now['volume_kg'], last['volume_kg']),
+              ],
+            ),
           ],
         ),
       ),
@@ -432,4 +588,10 @@ Widget _buildNavItem({required IconData icon, required int index}) {
       onTap: onTap,
     );
   }
+}
+
+class _StreakSkeleton extends StatelessWidget {
+  const _StreakSkeleton();
+  @override
+  Widget build(BuildContext context) => const Skeleton(height: 260, radius: 14);
 }

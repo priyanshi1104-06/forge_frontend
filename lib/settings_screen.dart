@@ -27,6 +27,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String realName = 'Real Name';
   String email = 'user@example.com';
   String age = '--';
+  DateTime? _dob;
   String weight = '--';
   String height = '--';
   bool notificationsOn = true;
@@ -57,6 +58,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final data = profileResult['data'];
       setState(() {
         age = data['age']?.toString() ?? '--';
+        _dob = DateTime.tryParse('${data['date_of_birth'] ?? ''}');
         weight = data['weight_kg']?.toString() ?? '--';
         height = data['height_cm']?.toString() ?? '--';
         _isLoading = false;
@@ -186,7 +188,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Navigator.pop(context);
               // Save to backend
               await ApiService.updateProfile({
-                'age': int.tryParse(age),
                 'weight_kg': double.tryParse(weight),
                 'height_cm': double.tryParse(height),
               });
@@ -197,6 +198,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  static const _monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  String _dobLabel() {
+    if (_dob == null) return age == '--' ? 'Set birthday' : '$age yrs';
+    return '${_dob!.day} ${_monthNames[_dob!.month - 1]} ${_dob!.year} · $age yrs';
+  }
+
+  /// Birthday instead of a typed age, so the age stays right every year.
+  Future<void> _pickDob() async {
+    final now = DateTime.now();
+    final fallbackYear = now.year - (int.tryParse(age) ?? 22);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dob ?? DateTime(fallbackYear, 1, 1),
+      firstDate: DateTime(now.year - 100),
+      lastDate: DateTime(now.year - 10, now.month, now.day),
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+      builder: (context, child) => Theme(
+        data: ThemeData.dark().copyWith(
+          colorScheme: const ColorScheme.dark(
+            primary: Colors.white,
+            onPrimary: Colors.black,
+            surface: Color(0xFF111111),
+            onSurface: Colors.white,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked == null) return;
+    final iso =
+        '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+    final res = await ApiService.updateProfile({'date_of_birth': iso});
+    if (!mounted) return;
+    if (res['success'] == true) {
+      setState(() {
+        _dob = picked;
+        age = res['data']['age']?.toString() ?? age;
+      });
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(res['message'] ?? 'Could not save birthday', style: GoogleFonts.dmSans(color: Colors.white)),
+        backgroundColor: Colors.redAccent,
+      ));
+    }
   }
 
   String getInitials(String name) {
@@ -314,8 +362,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _sectionLabel('PROFILE'),
                         const SizedBox(height: 10),
 
-                        _buildEditRow('Age', '$age yrs',
-                            () => _editField('Age', age, (val) => setState(() => age = val))),
+                        _buildEditRow('Birthday', _dobLabel(), _pickDob),
                         _buildEditRow('Weight', '$weight kg',
                             () => _editField('Weight', weight, (val) => setState(() => weight = val))),
                         _buildEditRow('Height', '$height cm',
@@ -538,4 +585,4 @@ class _SettingsScreenState extends State<SettingsScreen> {
           color: isActive ? ivoryWhite : midGrey, size: isActive ? 28 : 26),
     );
   }
-}
+}
