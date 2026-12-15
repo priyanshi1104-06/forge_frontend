@@ -72,25 +72,12 @@ class _SignupScreenState extends State<SignupScreen> {
     );
 
     if (result['success']) {
-      // Auto login after signup
-      final loginResult = await ApiService.login(
-        email: email,
-        password: password,
+      // Signup already returns a session, no second login call needed.
+      await ApiService.saveUserInfo(name, email);
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (context) => const CalibrateScreen()),
       );
-
-      if (loginResult['success']) {
-        await ApiService.saveUserInfo(name, email);
-        if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-  MaterialPageRoute(builder: (context) => const CalibrateScreen()),
-);
-      } else {
-        if (!mounted) return;
-        setState(() {
-          _errorMessage = loginResult['message'] ?? 'Login failed after signup';
-          _isLoading = false;
-        });
-      }
     } else {
       if (!mounted) return;
       setState(() {

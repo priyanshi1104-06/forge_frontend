@@ -26,9 +26,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String aliasName = 'FORGE';
   String realName = 'Real Name';
   String email = 'user@example.com';
-  String age = '20';
-  String weight = '60';
-  String height = '165';
+  String age = '--';
+  String weight = '--';
+  String height = '--';
   bool notificationsOn = true;
   String selectedUnit = 'KG';
   String? profileImageUrl;
@@ -56,9 +56,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (profileResult['success']) {
       final data = profileResult['data'];
       setState(() {
-        age = data['age']?.toString() ?? '20';
-        weight = data['weight_kg']?.toString() ?? '60';
-        height = data['height_cm']?.toString() ?? '165';
+        age = data['age']?.toString() ?? '--';
+        weight = data['weight_kg']?.toString() ?? '--';
+        height = data['height_cm']?.toString() ?? '--';
         _isLoading = false;
       });
     } else {
@@ -186,9 +186,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Navigator.pop(context);
               // Save to backend
               await ApiService.updateProfile({
-                'age': int.tryParse(age) ?? 0,
-                'weight_kg': double.tryParse(weight) ?? 0,
-                'height_cm': double.tryParse(height) ?? 0,
+                'age': int.tryParse(age),
+                'weight_kg': double.tryParse(weight),
+                'height_cm': double.tryParse(height),
               });
             },
             child: Text('SAVE',

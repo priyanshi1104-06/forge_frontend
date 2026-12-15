@@ -194,6 +194,7 @@ class _LogWorkoutScreenState extends State<LogWorkoutScreen> {
                     date: date,
                     notes: notes,
                     elapsedSeconds: _elapsedSeconds,
+                    exercises: _exercises,
                   ),
                 ),
               );
