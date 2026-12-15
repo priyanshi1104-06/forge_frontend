@@ -214,82 +214,102 @@ Future<void> _open(Widget page) async {
               ),
             ),
 
-            // Body
+            // Body: the original home view fills the first screen exactly as before;
+            // the new streak / calendar / weekly cards sit below it (scroll down).
             Expanded(
-              child: RefreshIndicator(
-                color: Colors.black,
-                backgroundColor: ivoryWhite,
-                onRefresh: _loadDashboard,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                  children: [
-                    Row(
-                      children: [
-                        _chip(const GeminiMark(size: 16), 'GEMINI', () => _open(const AiScreen())),
-                        const SizedBox(width: 10),
-                        _chip(const Icon(Icons.forum_outlined, color: Color(0xFFFFFFFF), size: 16), 'COACH', () => _open(const CoachScreen())),
-                      ],
-                    ),
-                    const SizedBox(height: 28),
-                    Center(
-                      child: Text(getGreeting(),
-                          style: GoogleFonts.bebasNeue(color: midGrey, fontSize: 28, letterSpacing: 2)),
-                    ),
-                    Center(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 250),
-                        child: aliasName.isEmpty
-                            ? const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 8),
-                                child: Skeleton(height: 40, width: 180))
-                            : Text(
-                                aliasName.toUpperCase(),
-                                key: ValueKey(aliasName),
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.bebasNeue(
-                                    color: ivoryWhite, fontSize: 52, letterSpacing: 3, height: 0.9),
+              child: LayoutBuilder(
+                builder: (context, constraints) => RefreshIndicator(
+                  color: Colors.black,
+                  backgroundColor: ivoryWhite,
+                  onRefresh: _loadDashboard,
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    children: [
+                      SizedBox(
+                        height: constraints.maxHeight,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                _chip(const GeminiMark(size: 17), 'Ask Gemini', () => _open(const AiScreen())),
+                                const SizedBox(width: 10),
+                                _chip(const Icon(Icons.forum_outlined, color: Color(0xFFFFFFFF), size: 16),
+                                    'COACH', () => _open(const CoachScreen())),
+                              ],
+                            ),
+
+                            // Greeting + Quote centered
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(getGreeting(),
+                                      style: GoogleFonts.bebasNeue(color: midGrey, fontSize: 28, letterSpacing: 2)),
+                                  AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 250),
+                                    child: aliasName.isEmpty
+                                        ? const Padding(
+                                            padding: EdgeInsets.symmetric(vertical: 8),
+                                            child: Skeleton(height: 40, width: 180))
+                                        : Text(
+                                            aliasName,
+                                            key: ValueKey(aliasName),
+                                            textAlign: TextAlign.center,
+                                            style: GoogleFonts.bebasNeue(
+                                                color: ivoryWhite, fontSize: 52, letterSpacing: 3, height: 0.9),
+                                          ),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                                    decoration: BoxDecoration(
+                                      color: cardColor,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: cardBorder),
+                                    ),
+                                    child: Text(
+                                      currentQuote.toUpperCase(),
+                                      textAlign: TextAlign.center,
+                                      style: GoogleFonts.bebasNeue(
+                                          color: ivoryWhite, fontSize: 16, letterSpacing: 2, height: 1.5),
+                                    ),
+                                  ),
+                                ],
                               ),
+                            ),
+
+                            // Cards at bottom
+                            _buildActionCard(
+                              title: 'LOG WORKOUT',
+                              subtitle: 'Record your session',
+                              onTap: () => _open(const LogWorkoutScreen()),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    if (_checkin != null && _checkin!['due'] == true) ...[
-                      _checkinBanner(),
+
+                      // New: streak, calendar, weekly stats
+                      if (_checkin != null && _checkin!['due'] == true) ...[
+                        _checkinBanner(),
+                        const SizedBox(height: 14),
+                      ],
+                      _overview == null
+                          ? const _StreakSkeleton()
+                          : StreakCalendarCard(
+                              streak: Map<String, dynamic>.from(_overview!['streak']),
+                              calendar: List<Map<String, dynamic>>.from(
+                                  (_overview!['calendar'] as List).map((e) => Map<String, dynamic>.from(e))),
+                            ),
                       const SizedBox(height: 14),
+                      _overview == null
+                          ? const Skeleton(height: 96, radius: 14)
+                          : _weekCard(Map<String, dynamic>.from(_overview!['week'])),
+                      const SizedBox(height: 24),
                     ],
-                    _overview == null
-                        ? const _StreakSkeleton()
-                        : StreakCalendarCard(
-                            streak: Map<String, dynamic>.from(_overview!['streak']),
-                            calendar: List<Map<String, dynamic>>.from(
-                                (_overview!['calendar'] as List).map((e) => Map<String, dynamic>.from(e))),
-                          ),
-                    const SizedBox(height: 14),
-                    _overview == null
-                        ? const Skeleton(height: 96, radius: 14)
-                        : _weekCard(Map<String, dynamic>.from(_overview!['week'])),
-                    const SizedBox(height: 14),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                      decoration: BoxDecoration(
-                        color: cardColor,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: cardBorder),
-                      ),
-                      child: Text(
-                        currentQuote.toUpperCase(),
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.bebasNeue(
-                            color: ivoryWhite, fontSize: 16, letterSpacing: 2, height: 1.5),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    _buildActionCard(
-                      title: 'LOG WORKOUT',
-                      subtitle: 'Record your session',
-                      onTap: () => _open(const LogWorkoutScreen()),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -319,7 +339,10 @@ Future<void> _open(Widget page) async {
             const SizedBox(width: 6),
             Text(label,
                 style: GoogleFonts.dmSans(
-                    color: ivoryWhite, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1.5)),
+                    color: ivoryWhite,
+                    fontSize: label == label.toUpperCase() ? 12 : 13,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: label == label.toUpperCase() ? 1.5 : 0.2)),
           ],
         ),
       ),

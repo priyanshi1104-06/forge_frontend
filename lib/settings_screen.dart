@@ -202,6 +202,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   static const _monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
+  // ignore: unused_element
   String _dobLabel() {
     if (_dob == null) return age == '--' ? 'Set birthday' : '$age yrs';
     return '${_dob!.day} ${_monthNames[_dob!.month - 1]} ${_dob!.year} · $age yrs';
@@ -217,6 +218,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       firstDate: DateTime(now.year - 100),
       lastDate: DateTime(now.year - 10, now.month, now.day),
       initialEntryMode: DatePickerEntryMode.calendarOnly,
+      helpText: 'PICK YOUR BIRTHDAY (AGE UPDATES ITSELF)',
       builder: (context, child) => Theme(
         data: ThemeData.dark().copyWith(
           colorScheme: const ColorScheme.dark(
@@ -362,7 +364,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _sectionLabel('PROFILE'),
                         const SizedBox(height: 10),
 
-                        _buildEditRow('Birthday', _dobLabel(), _pickDob),
+                        _buildEditRow('Age', '$age yrs', _pickDob),
                         _buildEditRow('Weight', '$weight kg',
                             () => _editField('Weight', weight, (val) => setState(() => weight = val))),
                         _buildEditRow('Height', '$height cm',
